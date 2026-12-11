@@ -20,7 +20,7 @@ $fmt = fn (?int $s) => $s ? floor($s / 60) . ':' . str_pad((string) ($s % 60), 2
 <?php if (!$signedIn): ?></div><div class="container"><?php endif; ?>
 
 <div class="steps">
-  <div class="step"><span class="step-no">01</span><h3>Pick a level</h3><p>Choose a difficulty and a subject — or mixed mode for everything.</p></div>
+  <div class="step"><span class="step-no">01</span><h3>Pick a level</h3><p>Choose a difficulty and a subject or mixed mode for everything.</p></div>
   <div class="step"><span class="step-no">02</span><h3>Walk the maze</h3><p>Move with the arrow keys or WASD. On a phone, swipe on the maze or use the arrow pad.</p></div>
   <div class="step"><span class="step-no">03</span><h3>Open the gates</h3><p>Walking into a numbered gate asks a question. Miss it and you see the right answer and why.</p></div>
   <div class="step"><span class="step-no">04</span><h3>Reach the exit</h3><p>The dark tile in the bottom-right corner. Faster runs earn a time bonus.</p></div>
