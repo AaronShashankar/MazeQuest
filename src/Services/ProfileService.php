@@ -82,7 +82,7 @@ final class ProfileService
         $avatar = $this->validateAvatar($avatar);
 
         $this->users->updateProfile($userId, $username, $email, $avatar);
-        $_SESSION['username'] = $username;
+        $_SESSION['player_username'] = $username;
         return $this->me($userId);
     }
 

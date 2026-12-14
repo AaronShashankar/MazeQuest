@@ -36,8 +36,8 @@
     });
   }, true);
 
-  window.logout = async function () {
-    try { await App.api('/api/auth/logout', { method: 'POST' }); } catch (e) { /* already logged out */ }
-    location.href = App.url(location.pathname.endsWith('/admin-panel') ? 'admin' : 'user');
+  window.logout = async function (role) {
+    try { await App.api('/api/auth/logout', { method: 'POST', body: { role } }); } catch (e) { /* already logged out */ }
+    location.href = App.url(role === 'admin' ? 'admin' : 'user');
   };
 })();

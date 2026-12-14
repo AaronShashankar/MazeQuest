@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Auth;
 use App\Http\Request;
+use App\Support\ApiError;
 use App\Services\AuthService;
 
 final class AuthController
@@ -32,7 +33,11 @@ final class AuthController
 
     public function logout(Request $r): array
     {
-        Auth::logout();
+        $role = $r->required('role');
+        if (!in_array($role, ['player', 'admin'], true)) {
+            throw ApiError::badRequest('INVALID_INPUT', "'role' must be player or admin");
+        }
+        Auth::logout($role);
         return [];
     }
 

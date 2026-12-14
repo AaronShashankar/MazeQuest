@@ -26,7 +26,7 @@ require __DIR__ . '/document-start.php';
     </nav>
     <div class="side-foot">
       <a href="<?= url('howtoplay') ?>" class="side-link"><?= icon('book') ?><span>How to play</span></a>
-      <button type="button" class="side-link" onclick="logout()"><?= icon('logout') ?><span>Log out</span></button>
+      <button type="button" class="side-link" onclick="logout('player')"><?= icon('logout') ?><span>Log out</span></button>
     </div>
   </aside>
 

@@ -25,4 +25,3 @@ $title = $title ?? null;
 </head>
 <body<?= !empty($bodyClass) ? ' class="' . e($bodyClass) . '"' : '' ?>>
 <?php require __DIR__ . '/icons.php'; ?>
-Choose a difficulty and a subject — or mixed mode for everything.

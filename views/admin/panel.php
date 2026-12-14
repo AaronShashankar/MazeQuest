@@ -27,7 +27,7 @@ $tabs = [
     </nav>
     <div class="side-foot">
       <a href="<?= url('') ?>" class="side-link"><?= icon('home') ?><span>View site</span></a>
-      <button type="button" class="side-link" onclick="logout()"><?= icon('logout') ?><span>Log out</span></button>
+      <button type="button" class="side-link" onclick="logout('admin')"><?= icon('logout') ?><span>Log out</span></button>
     </div>
   </aside>
 

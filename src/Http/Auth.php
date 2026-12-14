@@ -7,13 +7,8 @@ namespace App\Http;
 use App\Repositories\AdminRepository;
 use App\Repositories\UserRepository;
 
-// Session state. Players and admins use separate keys (player_id / admin_id)
-// because they come from different tables with overlapping IDs.
-//
-// The session also holds the account's auth_version from login time.
-// check() compares it with the database on every guarded request, so a
-// deleted or deactivated account, or one whose password changed elsewhere,
-// is signed out straight away instead of when the session happens to expire.
+// Player and admin identities coexist in the same browser session, with
+// separate account versions so either role can expire independently.
 final class Auth
 {
     /** @var array<string, bool> check() results for this request, by guard */
@@ -33,65 +28,85 @@ final class Auth
 
     public static function loginPlayer(array $user): void
     {
+        self::migrateLegacySession();
         self::fresh();
         $_SESSION['player_id'] = (int) $user['id'];
-        $_SESSION['username']  = $user['username'];
-        $_SESSION['auth_version'] = (int) ($user['auth_version'] ?? 0);
+        $_SESSION['player_username'] = $user['username'];
+        $_SESSION['player_auth_version'] = (int) ($user['auth_version'] ?? 0);
     }
 
     public static function loginAdmin(array $admin): void
     {
+        self::migrateLegacySession();
         self::fresh();
         $_SESSION['admin_id'] = (int) $admin['admin_id'];
-        $_SESSION['username'] = $admin['username'];
-        $_SESSION['auth_version'] = (int) ($admin['auth_version'] ?? 0);
+        $_SESSION['admin_username'] = $admin['username'];
+        $_SESSION['admin_auth_version'] = (int) ($admin['auth_version'] ?? 0);
     }
 
-    // After this session changed the password: keep it signed in at the new version.
-    public static function setVersion(int $version): void
+    // After this role changed its password, keep it signed in at the new version.
+    public static function setVersion(string $guard, int $version): void
     {
-        $_SESSION['auth_version'] = $version;
+        $_SESSION[$guard . '_auth_version'] = $version;
     }
 
     // Is the session signed in as $guard ('player' or 'admin'), and does that
     // account still exist, stay active, and have the same auth_version?
-    // A stale session is destroyed.
+    // A stale role identity is removed without affecting the other role.
     public static function check(string $guard): bool
     {
         if (isset(self::$checked[$guard])) return self::$checked[$guard];
+
+        self::migrateLegacySession();
 
         $id = $guard === 'player' ? self::playerId() : self::adminId();
         if ($id === null) return self::$checked[$guard] = false;   // not signed in as this role: leave the session alone
 
         $row = $guard === 'player' ? (new UserRepository())->find($id) : (new AdminRepository())->find($id);
         $valid = $row !== null
-            && (int) ($row['auth_version'] ?? 0) === (int) ($_SESSION['auth_version'] ?? 0)
+            && (int) ($row['auth_version'] ?? 0) === (int) ($_SESSION[$guard . '_auth_version'] ?? 0)
             && ($guard !== 'player' || (int) $row['is_active'] === 1);
 
-        if (!$valid) self::logout();   // signed in as this role, but stale
+        if (!$valid) self::logout($guard);   // signed in as this role, but stale
         return self::$checked[$guard] = $valid;
     }
 
-    public static function logout(): void
+    public static function logout(string $guard): void
     {
-        self::$checked = [];
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $p = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 3600, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
-        }
-        session_destroy();
+        if (!in_array($guard, ['player', 'admin'], true)) return;
+        unset(
+            $_SESSION[$guard . '_id'],
+            $_SESSION[$guard . '_username'],
+            $_SESSION[$guard . '_auth_version']
+        );
+        self::$checked[$guard] = false;
     }
 
     public static function playerId(): ?int { return isset($_SESSION['player_id']) ? (int) $_SESSION['player_id'] : null; }
     public static function adminId(): ?int  { return isset($_SESSION['admin_id']) ? (int) $_SESSION['admin_id'] : null; }
 
-    // New session ID on every login (prevents session fixation) with no
-    // leftover keys from a previous login.
+    // New session ID on every login while preserving the other role's identity.
     private static function fresh(): void
     {
         session_regenerate_id(true);
         self::$checked = [];
-        $_SESSION = [];
+    }
+
+    // Older sessions used one auth_version key and could contain only one role.
+    // Move that version into the matching role slot before any login or check.
+    private static function migrateLegacySession(): void
+    {
+        if (!array_key_exists('auth_version', $_SESSION)) return;
+
+        $version = (int) $_SESSION['auth_version'];
+        if (isset($_SESSION['player_id']) && !isset($_SESSION['player_auth_version'])) {
+            $_SESSION['player_auth_version'] = $version;
+            if (isset($_SESSION['username'])) $_SESSION['player_username'] = $_SESSION['username'];
+        }
+        if (isset($_SESSION['admin_id']) && !isset($_SESSION['admin_auth_version'])) {
+            $_SESSION['admin_auth_version'] = $version;
+            if (isset($_SESSION['username'])) $_SESSION['admin_username'] = $_SESSION['username'];
+        }
+        unset($_SESSION['auth_version'], $_SESSION['username']);
     }
 }
