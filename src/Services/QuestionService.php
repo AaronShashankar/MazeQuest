@@ -14,7 +14,8 @@ use App\Support\Database;
 // deleting removes it for good.
 final class QuestionService
 {
-    public const CSV_COLUMNS = ['subject', 'difficulty', 'prompt', 'option1', 'option2', 'option3', 'option4', 'answer', 'explanation'];
+    public const CSV_COLUMNS = ['subject', 'difficulty', 'prompt', 'option1', 'option2', 'option3', 'option4', 'answer', 'explanation', 'topic'];
+    private const LEGACY_CSV_COLUMNS = ['subject', 'difficulty', 'prompt', 'option1', 'option2', 'option3', 'option4', 'answer', 'explanation'];
     private const MAX_CSV_BYTES = 512_000;
     private const MAX_CSV_ROWS = 1000;
     private const MAX_DELETE = 500;   // the admin list shows at most 500
@@ -72,8 +73,8 @@ final class QuestionService
         $lines = $this->parseCsv($csv);
         if (!$lines) throw ApiError::badRequest('CSV_EMPTY', 'The file has no rows');
         $header = array_map(fn ($h) => strtolower(trim((string) $h)), array_shift($lines));
-        if ($header !== self::CSV_COLUMNS) {
-            throw ApiError::badRequest('CSV_HEADER', 'The first row must be: ' . implode(',', self::CSV_COLUMNS));
+        if ($header !== self::CSV_COLUMNS && $header !== self::LEGACY_CSV_COLUMNS) {
+            throw ApiError::badRequest('CSV_HEADER', 'The first row must be: ' . implode(',', self::CSV_COLUMNS) . ' (topic is optional; the previous 9-column format still works)');
         }
         if (count($lines) > self::MAX_CSV_ROWS) throw ApiError::badRequest('CSV_TOO_LARGE', 'At most ' . self::MAX_CSV_ROWS . ' rows per import');
 
@@ -82,16 +83,16 @@ final class QuestionService
         foreach ($lines as $i => $cells) {
             $rowNo = $i + 2;   // 1-based, after the header
             if (count(array_filter($cells, fn ($c) => trim((string) $c) !== '')) === 0) continue;   // blank line
-            if (count($cells) !== count(self::CSV_COLUMNS)) {
-                $errors[] = "Row $rowNo: expected " . count(self::CSV_COLUMNS) . ' columns, found ' . count($cells);
+            if (count($cells) !== count($header)) {
+                $errors[] = "Row $rowNo: expected " . count($header) . ' columns, found ' . count($cells);
                 continue;
             }
-            $r = array_combine(self::CSV_COLUMNS, array_map(fn ($c) => trim((string) $c), $cells));
+            $r = array_combine($header, array_map(fn ($c) => trim((string) $c), $cells));
             try {
                 if (!ctype_digit($r['answer'])) throw ApiError::badRequest('INVALID_ANSWER', 'answer must be the option number (1–4)');
                 $valid[$rowNo] = $this->validate([
                     'subject' => $r['subject'], 'difficulty' => ucfirst(strtolower($r['difficulty'])), 'prompt' => $r['prompt'],
-                    'options' => [$r['option1'], $r['option2'], $r['option3'], $r['option4']], 'answer_idx' => (int) $r['answer'] - 1, 'explanation' => $r['explanation'], 'active' => true,
+                    'options' => [$r['option1'], $r['option2'], $r['option3'], $r['option4']], 'answer_idx' => (int) $r['answer'] - 1, 'explanation' => $r['explanation'], 'topic' => $r['topic'] ?? '', 'active' => true,
                 ]);
             } catch (ApiError $e) {
                 $errors[] = "Row $rowNo: " . $e->getMessage();
@@ -133,6 +134,7 @@ final class QuestionService
         $difficulty = (string) ($in['difficulty'] ?? '');
         $prompt = trim((string) ($in['prompt'] ?? ''));
         $explanation = trim((string) ($in['explanation'] ?? ''));
+        $topic = trim((string) ($in['topic'] ?? ''));
         // answer_idx points into the options as given (blanks included), so
         // resolve the correct option before dropping empty ones.
         $raw = is_array($in['options'] ?? null) ? array_values(array_map(fn ($o) => trim((string) $o), $in['options'])) : [];
@@ -152,9 +154,10 @@ final class QuestionService
         if (count(array_unique(array_map('mb_strtolower', $options))) !== count($options)) $fail('Options must all be different');
         if ($correctText === '') $fail('The correct answer must be one of the filled-in options');
         if (mb_strlen($explanation) > 500) $fail('Explanation can be up to 500 characters');
+        if (mb_strlen($topic) > 100) $fail('Topic can be up to 100 characters');
 
         return [
-            'subject' => $subject, 'difficulty' => $difficulty, 'prompt' => $prompt, 'options' => $options,
+            'subject' => $subject, 'topic' => $topic === '' ? null : $topic, 'difficulty' => $difficulty, 'prompt' => $prompt, 'options' => $options,
             'answer_idx' => array_search($correctText, $options, true), 'explanation' => $explanation === '' ? null : $explanation,
             'active' => filter_var($in['active'] ?? true, FILTER_VALIDATE_BOOLEAN),
         ];

@@ -561,6 +561,7 @@ async function askGate(gate) {
   $('feedback').hidden = true;
   $('continueBtn').hidden = true;
   $('questionHint').hidden = false;
+  $('questionTeachBack').value = '';
 
   // Show options in random order but submit the original index.
   const order = q.options.map((text, idx) => ({ text, idx })).sort(() => Math.random() - 0.5);
@@ -627,9 +628,6 @@ async function submitAnswer(gate, attemptNo, option, retry = 0) {
       wrongInARow = 0;
       Sound.play('correct');
       bump('coins'); bump('xp');
-      // Keep the pace on a right answer; a wrong one waits so the explanation can be read.
-      const id = run.run_id;
-      setTimeout(() => { if (revealed && run.run_id === id && popup.classList.contains('show')) closeQuestion(); }, r.explanation ? 1800 : 900);
     } else {
       Sound.play('wrong');
       wrongInARow++;

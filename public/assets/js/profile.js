@@ -41,7 +41,7 @@ function renderMastery(learning) {
     <div class="mastery-row">
       <div class="mastery-head">
         <span>${App.escape(m.subject)}</span>
-        <span>${m.known} of ${m.total} known${m.accuracy === null ? '' : ` · ${m.accuracy}% accuracy`}</span>
+        <span>${m.mastered} of ${m.total} mastered${m.getting_there ? ` · ${m.getting_there} building` : ''}${m.accuracy === null ? '' : ` · ${m.accuracy}% accuracy`}</span>
       </div>
       <div class="progress"><span style="width:${m.mastery}%"></span></div>
     </div>`).join('');

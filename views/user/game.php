@@ -91,6 +91,7 @@ $powers = [
     <div class="feedback" id="feedback" hidden aria-live="polite">
       <div class="feedback-title" id="feedbackTitle"></div>
       <p id="feedbackText"></p>
+      <div class="field mt-16"><label for="questionTeachBack">Explain the idea in your own words <span class="form-hint">(optional)</span></label><textarea class="input" id="questionTeachBack" rows="2" maxlength="500" placeholder="What makes this answer correct?"></textarea></div>
     </div>
     <div class="question-foot">
       <p class="subtle" style="font-size:13px" id="questionHint">Press <span class="kbd">1</span>–<span class="kbd">4</span> to answer. First try pays full, second pays half.</p>

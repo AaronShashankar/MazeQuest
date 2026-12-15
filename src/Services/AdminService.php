@@ -124,7 +124,7 @@ final class AdminService
                                          FROM users WHERE role = 'user'")->fetchAll(),
             'runs' => $this->db->query('SELECT id, user_id, difficulty, subject, status, started_at, completed_at, coins_earned, xp_earned FROM runs')->fetchAll(),
             'subjects' => $this->db->query('SELECT id, name, description, icon, visible, created_at, updated_at FROM subjects')->fetchAll(),
-            'questions' => $this->db->query('SELECT id, subject, difficulty, prompt, options, answer_idx, explanation, active, created_at, updated_at FROM questions')->fetchAll(),
+            'questions' => $this->db->query('SELECT id, subject, topic, difficulty, prompt, options, answer_idx, explanation, active, created_at, updated_at FROM questions')->fetchAll(),
             'items' => $this->shop->catalogue(),
         ];
     }

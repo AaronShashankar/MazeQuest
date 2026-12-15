@@ -54,8 +54,7 @@ The player walks from the top-left entrance to the bottom-right exit. Numbered *
   - `Enter`, `Space` or `Esc` closes the answer feedback.
 - **Answer feedback:**
   - After answering, the correct option is highlighted, with a short explanation.
-  - A correct answer closes the question on its own: after 1.8 s if there is an explanation, 0.9 s if not.
-  - A wrong answer waits for **Continue**.
+  - The question stays open until the player chooses **Continue**. An optional prompt invites the player to explain the idea in their own words.
 - **Retries:** the next attempt at the same gate gets a **different question**. The first try pays full, the second pays half, and the third or later pays nothing.
 - **Three wrong answers in a row** send the player back to the start. This rule runs in the browser.
 - **Timer:**
@@ -99,12 +98,13 @@ The server checks a power-up before using one up, so a rejected use (for example
 
 | Feature | Rules |
 |---|---|
-| **Question bank** | 145 questions (71 Easy, 52 Medium, 22 Hard), each with a one-line explanation |
+| **Question bank** | 145 questions (71 Easy, 52 Medium, 22 Hard), each with a one-line explanation. Admins can assign an optional topic for focused review. |
 | **Difficulty matching** | A maze asks questions tagged with its own difficulty first; when those run out it uses the others |
 | **No repeats in a maze** | A question isn't asked twice in the same run while unused ones remain |
 | **Spaced repetition** | A missed question goes into review box 1 and is due straight away. Each later correct answer moves it up a box, due again in **1, 3, 7, 14, then 30 days**. After that it counts as learned. Any wrong answer sends it back to box 1. Review questions show a **Review** tag |
-| **Subject mastery** | Per subject: the share of its questions answered correctly at least once, plus overall accuracy. Shown on the profile and the dashboard |
-| **Learning card** | The dashboard shows how many reviews are due and how many questions are being learned |
+| **Review session** | A quiet `/review` page serves due questions without a maze or timer. Players can filter by subject or tagged topic, read explanations, optionally write a teach-back, and retry missed questions once. |
+| **Subject mastery** | A question counts as mastered after correct answers on three separate days. The profile and dashboard also show questions being learned and overall answer accuracy. |
+| **Learning card** | The dashboard shows due reviews and links directly to the review session. |
 
 ## 6. Progression and economy
 
@@ -177,6 +177,7 @@ New unlocks appear as toasts. The profile and dashboard show the full list with 
 | Leaderboard | `/leaderboard` | All boards (public) |
 | Login / Register | `/user`, `/register` | Forms, keeping `?next=` |
 | Dashboard | `/dashboard` | Start a game, daily rewards (check-in, spin, streak freezes), today's maze, learning, weekly prizes, XP chart, achievements, top players |
+| Review | `/review` | Due questions with subject/topic filters, explanations and retry |
 | Choose subject | `/choose-subject` | Difficulty and subject picker |
 | Game | `/game` | Maze, HUD (coins, level, XP, combo, timer, gates, coins found), power-ups, question modal, summary, in-game shop |
 | Shop | `/shop` | Power-ups, packs, perks, cosmetics with Equip/Unequip |
@@ -192,7 +193,7 @@ The app shell has a sidebar on desktop and a bottom tab bar on phones. Layouts w
 | **Overview** | Players, coins in circulation, active players (24 h), average level, total XP, completed mazes, gates opened, correct answers; recent activity feed |
 | **Players** | List of all players with stats; **add a player** with starting coins (0–1,000,000) and level (1–100), recorded as an `admin_grant`; **delete** a player |
 | **Subjects** | Add a subject (name, optional description, icon); it starts **hidden**. **Show** it once it has at least 7 active questions (enough for a Hard maze without repeats); **hide** it to take it out of play, including Mixed mode and the daily maze. **Rename** (questions and past runs follow). **Delete** only while it has no questions. Per-subject question counts by difficulty; **Add question** opens the editor with the subject chosen |
-| **Questions** | Search and filter by subject, difficulty and status; answer counts and accuracy per question; **create and edit** (an existing subject, 2–4 options, the correct option, explanation, difficulty; **Save and add another** keeps the subject and difficulty); **archive and restore**; **delete** one question or **select several** (or all shown) and delete them together — deleting is permanent and drops the question from past game summaries, so archiving is offered as the way to keep history; **CSV import** (all-or-nothing, row-level errors, duplicates skipped, ≤ 500 KB / 1,000 rows) with a downloadable template |
+| **Questions** | Search and filter by subject, difficulty and status; answer counts and accuracy per question; **create and edit** (an existing subject, optional topic, 2–4 options, the correct option, explanation, difficulty; **Save and add another** keeps the subject and difficulty); **archive and restore**; **delete** one question or **select several** (or all shown) and delete them together — deleting is permanent and drops the question from past game summaries, so archiving is offered as the way to keep history; **CSV import** (all-or-nothing, row-level errors, duplicates skipped, ≤ 500 KB / 1,000 rows) with optional topic column; old CSV files still work |
 | **Analytics** | Average game length, answer success rate, most popular subject, daily active players, completion rate, the 5 hardest questions (≥ 3 answers) |
 | **Security** | The last 100 security events: logins, failures, rejected game events, with IP |
 | **Data** | JSON export of players, runs, questions and items; admin password change |

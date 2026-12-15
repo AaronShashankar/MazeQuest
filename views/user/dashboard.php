@@ -96,13 +96,14 @@ $diffCopy = ['Easy' => 'Small maze, no timer', 'Medium' => 'Bigger maze, against
 
   <div class="card">
     <div class="card-head">
-      <div><div class="card-title">Learning</div><div class="card-sub">Missed questions come back until you know them</div></div>
+      <div><div class="card-title">Learning</div><div class="card-sub">Recall due questions and build lasting mastery</div></div>
       <div class="icon-box"><?= icon('book') ?></div>
     </div>
     <div class="row" style="align-items:baseline; gap:8px">
       <span class="stat-value" style="margin:0" id="reviewsDue">—</span><span class="muted" style="font-size:14px" id="reviewsLabel">to revisit</span>
     </div>
     <div class="mastery mt-16" id="masteryPreview"></div>
+    <a class="btn btn-primary btn-sm mt-16" id="reviewStartBtn" href="<?= url('review') ?>" hidden>Review due questions</a>
     <a class="btn btn-ghost btn-sm mt-16" href="<?= url('profile') ?>#mastery">All subjects<?= icon('arrow-right', 'icon-sm') ?></a>
   </div>
 

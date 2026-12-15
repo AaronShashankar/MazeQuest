@@ -295,7 +295,7 @@ async function loadQuestions() {
       row.innerHTML = `
         <td class="check-cell"><input type="checkbox" data-act="select" aria-label="Select this question"></td>
         <td class="wrap"><div style="font-weight:500">${esc(q.prompt)}</div>
-          <div class="subtle" style="font-size:13px">Answer: ${esc(answer)}${q.explanation ? '' : ' · <span style="color:var(--warning)">no explanation</span>'}</div></td>
+          <div class="subtle" style="font-size:13px">Answer: ${esc(answer)}${q.topic ? ` · Topic: ${esc(q.topic)}` : ''}${q.explanation ? '' : ' · <span style="color:var(--warning)">no explanation</span>'}</div></td>
         <td>${esc(q.subject)}</td>
         <td><span class="chip">${esc(q.difficulty)}</span>${q.active ? '' : ' <span class="chip">Archived</span>'}</td>
         <td class="num">${fmt(q.times_answered)}</td>
@@ -403,6 +403,7 @@ function openQuestionModal(id = null, subject = null) {
 }
 
 function clearQuestionFields(q = null) {
+  $('qFormTopic').value = q ? (q.topic ?? '') : '';
   $('qFormPrompt').value = q ? q.prompt : '';
   for (let i = 0; i < 4; i++) $('qOpt' + i).value = q ? (q.options[i] ?? '') : '';
   document.querySelector(`input[name=qCorrect][value="${q ? q.answer_idx : 0}"]`).checked = true;
@@ -425,6 +426,7 @@ $('questionForm').addEventListener('submit', async (e) => {
       body: {
         id: id || null,
         subject,
+        topic: $('qFormTopic').value.trim(),
         difficulty: $('qFormDifficulty').value,
         prompt: $('qFormPrompt').value.trim(),
         options: [0, 1, 2, 3].map((i) => $('qOpt' + i).value),

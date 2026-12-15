@@ -121,7 +121,7 @@ $powers = [['timeFreeze', 'snowflake', 'Time freeze'], ['hint', 'search', 'Hint'
   <div class="card-head">
     <div>
       <div class="card-title">Subject mastery</div>
-      <div class="card-sub">Share of each subject's questions you've answered correctly at least once</div>
+      <div class="card-sub">Mastered means correct recall on three separate days; building shows questions still being learned</div>
     </div>
     <span class="chip" id="reviewChip">—</span>
   </div>

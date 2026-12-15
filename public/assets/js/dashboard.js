@@ -40,11 +40,12 @@ function renderAchievements(list) {
 function renderLearning(learning) {
   $('reviewsDue').textContent = learning.reviews_due;
   $('reviewsLabel').textContent = learning.reviews_due === 1 ? 'question to revisit' : 'questions to revisit';
+  $('reviewStartBtn').hidden = learning.reviews_due === 0;
   // The three subjects with the most room to grow.
   const rows = [...learning.mastery].sort((a, b) => a.mastery - b.mastery).slice(0, 3);
   $('masteryPreview').innerHTML = rows.map((m) => `
     <div class="mastery-row">
-      <div class="mastery-head"><span>${App.escape(m.subject)}</span><span>${m.mastery}% known</span></div>
+      <div class="mastery-head"><span>${App.escape(m.subject)}</span><span>${m.mastery}% mastered · ${m.getting_there} building</span></div>
       <div class="progress"><span style="width:${m.mastery}%"></span></div>
     </div>`).join('');
 }

@@ -12,6 +12,7 @@ use App\Services\ProfileService;
 use App\Services\RewardService;
 use App\Services\ShopService;
 use App\Services\WeeklyRewardService;
+use App\Services\LearningService;
 
 // Profile, rewards, shop and leaderboard endpoints for players.
 final class PlayerController
@@ -21,6 +22,7 @@ final class PlayerController
         private RewardService $rewards = new RewardService(),
         private ShopService $shop = new ShopService(),
         private DailyService $daily = new DailyService(),
+        private LearningService $learning = new LearningService(),
     ) {}
 
     public function me(Request $r): array            { return $this->profile->me(Auth::playerId()); }
@@ -32,6 +34,9 @@ final class PlayerController
     public function shop(Request $r): array          { return $this->shop->catalogue(Auth::playerId()); }
     public function buy(Request $r): array           { return $this->shop->buy(Auth::playerId(), $r->required('item')); }
     public function daily(Request $r): array         { return ['daily' => $this->daily->status(Auth::playerId())]; }
+    public function reviews(Request $r): array       { return ['questions' => $this->learning->dueQuestions(Auth::playerId())]; }
+    public function reviewQuestion(Request $r): array { return ['question' => $this->learning->dueQuestion(Auth::playerId(), $r->int('id'))]; }
+    public function reviewAnswer(Request $r): array   { return $this->learning->answerReview(Auth::playerId(), $r->int('id'), $r->int('option')); }
 
     // item: code to equip, or empty to go back to the default look.
     public function equip(Request $r): array

@@ -8,7 +8,8 @@ An educational maze game. Walk through a maze, answer a quiz question at each ga
   - 145 questions across 5 subjects, each tagged Easy, Medium or Hard. Mazes prefer questions that match their difficulty.
   - After a wrong answer the game shows the correct answer and a short explanation.
   - Missed questions come back in later mazes on a spaced schedule (1, 3, 7, 14, 30 days).
-  - The profile shows how well the player knows each subject.
+  - A quiet review session lets players practice due questions, filter by subject/topic, and retry misses.
+  - Mastery counts a question after correct answers on three separate days; the profile shows progress by subject.
 - **Gameplay:**
   - A shared **daily maze**, with its own leaderboard.
   - Coins to find in dead ends.

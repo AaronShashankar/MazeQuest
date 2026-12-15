@@ -19,7 +19,7 @@ $diffCopy = [
     <p class="hero-sub">Walk the maze, answer a question at every gate, and reach the exit. Right answers earn coins and
       XP. Guessing doesn't.</p>
     <div class="hero-cta">
-      <a class="btn btn-primary btn-lg" href="<?= url('register') ?>"><?= icon('play') ?>Start playing — it's free</a>
+      <a class="btn btn-primary btn-lg" href="<?= url('register') ?>"><?= icon('play') ?>Start playing</a>
       <a class="btn btn-secondary btn-lg" href="<?= url('howtoplay') ?>">How it works</a>
     </div>
     <dl class="hero-facts">

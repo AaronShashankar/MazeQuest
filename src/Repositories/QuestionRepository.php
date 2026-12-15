@@ -12,7 +12,10 @@ final class QuestionRepository
 {
     private PDO $db;
 
-    public function __construct() { $this->db = Database::connection(); }
+    public function __construct()
+    {
+        $this->db = Database::connection();
+    }
 
     public function find(int $id): ?array
     {
@@ -36,8 +39,12 @@ final class QuestionRepository
     // the same questions in the same order.
     public function pickSeeded(string $subject, string $difficulty, int $runId, int $seed): ?array
     {
-        return $this->pick($subject, $runId, "ORDER BY (q.difficulty = :difficulty) DESC, MD5(CONCAT(:seed, ':', q.id))",
-                           ['difficulty' => $difficulty, 'seed' => $seed]);
+        return $this->pick(
+            $subject,
+            $runId,
+            "ORDER BY (q.difficulty = :difficulty) DESC, MD5(CONCAT(:seed, ':', q.id))",
+            ['difficulty' => $difficulty, 'seed' => $seed]
+        );
     }
 
     // The oldest due review question for this player that fits the run.
@@ -50,6 +57,32 @@ final class QuestionRepository
         $s->execute($params + ['user' => $userId, 'run1' => $runId, 'run2' => $runId]);
         $q = $s->fetch();
         return $q ? self::decode($q) : null;
+    }
+
+    /** Due questions for a quiet, maze-free review session. */
+    public function dueReviewList(int $userId, int $limit = 50): array
+    {
+        $s = $this->db->prepare('SELECT q.id, q.subject, q.topic FROM question_reviews r
+            JOIN questions q ON q.id = r.question_id
+            WHERE r.user_id = ? AND r.due_at <= NOW() AND q.active = 1
+            ORDER BY r.due_at, r.updated_at LIMIT ' . max(1, min(100, $limit)));
+        $s->execute([$userId]);
+        return array_map(fn($r) => ['id' => (int) $r['id'], 'subject' => $r['subject'], 'topic' => $r['topic']], $s->fetchAll());
+    }
+
+    public function findDueReview(int $userId, int $questionId): ?array
+    {
+        $s = $this->db->prepare('SELECT q.* FROM question_reviews r JOIN questions q ON q.id = r.question_id
+            WHERE r.user_id = ? AND r.question_id = ? AND r.due_at <= NOW() AND q.active = 1');
+        $s->execute([$userId, $questionId]);
+        $q = $s->fetch();
+        return $q ? self::decode($q) : null;
+    }
+
+    public function recordLearningAttempt(int $userId, int $questionId, bool $correct): void
+    {
+        $this->db->prepare('INSERT INTO learning_attempts (user_id, question_id, correct) VALUES (?, ?, ?)')
+            ->execute([$userId, $questionId, (int) $correct]);
     }
 
     private function pick(string $subject, int $runId, string $orderSql, array $orderParams): ?array
@@ -83,34 +116,49 @@ final class QuestionRepository
 
     // ---- Learning stats ------------------------------------------------------------
 
-    // Per subject: answers given, how many were right, and how many distinct
-    // questions the player has answered correctly at least once.
+    // Durable mastery requires correct recall on three separate days.
     public function masteryFor(int $userId): array
     {
-        $s = $this->db->prepare('SELECT q.subject,
-                   COUNT(*) AS answered, SUM(a.correct) AS correct,
-                   COUNT(DISTINCT CASE WHEN a.correct = 1 THEN q.id END) AS known
-            FROM run_answers a JOIN runs r ON r.id = a.run_id JOIN questions q ON q.id = a.question_id
-            WHERE r.user_id = ? GROUP BY q.subject');
-        $s->execute([$userId]);
+        $s = $this->db->prepare("SELECT q.subject, COALESCE(SUM(a.answered), 0) AS answered, COALESCE(SUM(a.correct), 0) AS correct,
+                   COUNT(DISTINCT CASE WHEN a.correct = 1 AND a.correct_days >= 3 THEN q.id END) AS mastered,
+                   COUNT(DISTINCT CASE WHEN a.correct = 1 AND a.correct_days BETWEEN 1 AND 2 THEN q.id END) AS getting_there,
+                   COUNT(DISTINCT CASE WHEN a.any_wrong > 0 AND a.correct_days < 3 THEN q.id END) AS practicing
+            FROM questions q LEFT JOIN (
+              SELECT question_id, COUNT(*) AS answered, SUM(correct) AS correct,
+                     SUM(CASE WHEN correct = 0 THEN 1 ELSE 0 END) AS any_wrong,
+                     COUNT(DISTINCT CASE WHEN correct = 1 THEN answer_day END) AS correct_days
+              FROM (
+                SELECT a.question_id, a.correct, DATE(r.started_at) AS answer_day
+                FROM run_answers a JOIN runs r ON r.id = a.run_id WHERE r.user_id = ?
+                UNION ALL
+                SELECT question_id, correct, DATE(created_at) AS answer_day
+                FROM learning_attempts WHERE user_id = ?
+              ) attempts GROUP BY question_id
+            ) a ON a.question_id = q.id
+            WHERE q.active = 1 GROUP BY q.subject");
+        $s->execute([$userId, $userId]);
         $mine = [];
-        foreach ($s->fetchAll() as $row) $mine[$row['subject']] = $row;
+        foreach ($s->fetchAll() as $row)
+            $mine[$row['subject']] = $row;
 
         $totals = $this->db->query('SELECT q.subject, COUNT(*) FROM questions q JOIN subjects s ON s.name = q.subject
                                     WHERE q.active = 1 AND s.visible = 1 GROUP BY q.subject ORDER BY q.subject')
-                           ->fetchAll(PDO::FETCH_KEY_PAIR);
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
         $out = [];
         foreach ($totals as $subject => $total) {
-            $m = $mine[$subject] ?? ['answered' => 0, 'correct' => 0, 'known' => 0];
-            $known = min((int) $m['known'], (int) $total);
+            $m = $mine[$subject] ?? ['answered' => 0, 'correct' => 0, 'mastered' => 0, 'getting_there' => 0, 'practicing' => 0];
+            $known = min((int) $m['mastered'], (int) $total);
             $out[] = [
-                'subject'  => $subject,
+                'subject' => $subject,
                 'answered' => (int) $m['answered'],
-                'correct'  => (int) $m['correct'],
+                'correct' => (int) $m['correct'],
                 'accuracy' => $m['answered'] ? (int) round(100 * $m['correct'] / $m['answered']) : null,
-                'known'    => $known,
-                'total'    => (int) $total,
-                'mastery'  => $total ? (int) floor(100 * $known / $total) : 0,
+                'known' => $known,
+                'mastered' => $known,
+                'getting_there' => (int) $m['getting_there'],
+                'practicing' => (int) $m['practicing'],
+                'total' => (int) $total,
+                'mastery' => $total ? (int) floor(100 * $known / $total) : 0,
             ];
         }
         return $out;
@@ -123,11 +171,22 @@ final class QuestionRepository
     {
         $where = ['1 = 1'];
         $params = [];
-        if (($f['subject'] ?? '') !== '')    { $where[] = 'q.subject = :subject';       $params['subject'] = $f['subject']; }
-        if (($f['difficulty'] ?? '') !== '') { $where[] = 'q.difficulty = :difficulty'; $params['difficulty'] = $f['difficulty']; }
-        if (($f['status'] ?? '') === 'active')   $where[] = 'q.active = 1';
-        if (($f['status'] ?? '') === 'archived') $where[] = 'q.active = 0';
-        if (($f['q'] ?? '') !== '') { $where[] = 'q.prompt LIKE :q'; $params['q'] = '%' . addcslashes($f['q'], '%_\\') . '%'; }
+        if (($f['subject'] ?? '') !== '') {
+            $where[] = 'q.subject = :subject';
+            $params['subject'] = $f['subject'];
+        }
+        if (($f['difficulty'] ?? '') !== '') {
+            $where[] = 'q.difficulty = :difficulty';
+            $params['difficulty'] = $f['difficulty'];
+        }
+        if (($f['status'] ?? '') === 'active')
+            $where[] = 'q.active = 1';
+        if (($f['status'] ?? '') === 'archived')
+            $where[] = 'q.active = 0';
+        if (($f['q'] ?? '') !== '') {
+            $where[] = 'q.prompt LIKE :q';
+            $params['q'] = '%' . addcslashes($f['q'], '%_\\') . '%';
+        }
 
         $s = $this->db->prepare('SELECT q.*, COUNT(a.question_id) AS times_answered,
                    ROUND(100 * AVG(a.correct)) AS pct_correct
@@ -145,19 +204,36 @@ final class QuestionRepository
 
     public function create(array $q): int
     {
-        $this->db->prepare('INSERT INTO questions (subject, difficulty, prompt, options, answer_idx, explanation, active, updated_at)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, NOW())')
-                 ->execute([$q['subject'], $q['difficulty'], $q['prompt'], json_encode($q['options'], JSON_UNESCAPED_UNICODE),
-                            $q['answer_idx'], $q['explanation'], (int) $q['active']]);
+        $this->db->prepare('INSERT INTO questions (subject, topic, difficulty, prompt, options, answer_idx, explanation, active, updated_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())')
+            ->execute([
+                $q['subject'],
+                $q['topic'] ?? null,
+                $q['difficulty'],
+                $q['prompt'],
+                json_encode($q['options'], JSON_UNESCAPED_UNICODE),
+                $q['answer_idx'],
+                $q['explanation'],
+                (int) $q['active']
+            ]);
         return (int) $this->db->lastInsertId();
     }
 
     public function update(int $id, array $q): bool
     {
-        $s = $this->db->prepare('UPDATE questions SET subject = ?, difficulty = ?, prompt = ?, options = ?, answer_idx = ?,
+        $s = $this->db->prepare('UPDATE questions SET subject = ?, topic = ?, difficulty = ?, prompt = ?, options = ?, answer_idx = ?,
                                         explanation = ?, active = ?, updated_at = NOW() WHERE id = ?');
-        $s->execute([$q['subject'], $q['difficulty'], $q['prompt'], json_encode($q['options'], JSON_UNESCAPED_UNICODE),
-                     $q['answer_idx'], $q['explanation'], (int) $q['active'], $id]);
+        $s->execute([
+            $q['subject'],
+            $q['topic'] ?? null,
+            $q['difficulty'],
+            $q['prompt'],
+            json_encode($q['options'], JSON_UNESCAPED_UNICODE),
+            $q['answer_idx'],
+            $q['explanation'],
+            (int) $q['active'],
+            $id
+        ]);
         return $s->rowCount() === 1 || $this->find($id) !== null;
     }
 
@@ -174,7 +250,8 @@ final class QuestionRepository
     // foreign key); reviews go with the question (ON DELETE CASCADE).
     public function deleteMany(array $ids): int
     {
-        if (!$ids) return 0;
+        if (!$ids)
+            return 0;
         $in = implode(',', array_fill(0, count($ids), '?'));
         $this->db->prepare("UPDATE run_gates SET question_id = NULL, served_at = NULL
                             WHERE question_id IN ($in) AND status = 'pending'")->execute($ids);
@@ -194,6 +271,7 @@ final class QuestionRepository
     {
         $q['id'] = (int) $q['id'];
         $q['answer_idx'] = (int) $q['answer_idx'];
+        $q['topic'] = $q['topic'] ?? null;
         $q['active'] = (bool) $q['active'];
         $q['options'] = is_string($q['options']) ? json_decode($q['options'], true) : $q['options'];
         return $q;
@@ -202,7 +280,12 @@ final class QuestionRepository
     // Question as sent to the browser while it's being asked: never includes the answer.
     public static function publicView(array $q): array
     {
-        return ['question_id' => (int) $q['id'], 'subject' => $q['subject'], 'difficulty' => $q['difficulty'] ?? null,
-                'prompt' => $q['prompt'], 'options' => $q['options']];
+        return [
+            'question_id' => (int) $q['id'],
+            'subject' => $q['subject'],
+            'difficulty' => $q['difficulty'] ?? null,
+            'prompt' => $q['prompt'],
+            'options' => $q['options']
+        ];
     }
 }

@@ -28,6 +28,7 @@ return function (Router $r): void {
     $r->get('/leaderboard',    $page('user/leaderboard'));
     $r->get('/admin',          $page('admin/login'));
     $r->get('/dashboard',      $withRules('user/dashboard'), 'player');
+    $r->get('/review',          $page('user/review'), 'player');
     $r->get('/profile',        $page('user/profile'), 'player');
     $r->get('/shop',           $page('user/shop'), 'player');
     $r->get('/choose-subject', fn () => view('user/choose-subject', [
@@ -58,6 +59,9 @@ return function (Router $r): void {
     $r->post('/api/shop/buy',   [$player, 'buy'], 'player');
     $r->post('/api/shop/equip', [$player, 'equip'], 'player');
     $r->get('/api/daily',       [$player, 'daily'], 'player');
+    $r->get('/api/learning/reviews', [$player, 'reviews'], 'player');
+    $r->post('/api/learning/question', [$player, 'reviewQuestion'], 'player');
+    $r->post('/api/learning/answer', [$player, 'reviewAnswer'], 'player');
 
     // ---- Game runs -----------------------------------------------------------
     $run = new RunController();

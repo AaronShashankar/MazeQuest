@@ -10,12 +10,12 @@ MazeQuest stores everything in one MySQL / MariaDB database (InnoDB, `utf8mb4`).
 | Content | `subjects`, `questions` | Subjects and the quiz question bank |
 | Gameplay | `runs`, `run_gates`, `run_answers` | Every maze attempt, its gates, and every answer given |
 | Economy | `ledger`, `items`, `inventory` | Every coin/XP change, the shop catalogue, what players own |
-| Learning | `question_reviews` | Spaced-repetition state per player and question |
+| Learning | `question_reviews`, `learning_attempts` | Spaced-repetition state and focused review-session answers |
 | Competition | `daily_mazes`, `weekly_settlements`, `weekly_rewards`, `user_achievements` | Daily seeds, weekly prizes, achievements |
 | Operations | `security_log`, `schema_migrations` | Login and anti-cheat events; applied migrations |
 | Legacy | `legacy_*` | Tables from the original schema, renamed, not used by the code |
 
-There are 17 tables in use. All money and progress tables reference `users(id)` with `ON DELETE CASCADE`, so deleting a player removes everything they own.
+There are 18 tables in use. All money and progress tables reference `users(id)` with `ON DELETE CASCADE`, so deleting a player removes everything they own.
 
 ## 2. Entity-relationship diagram
 

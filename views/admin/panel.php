@@ -379,6 +379,7 @@ $tabs = [
           </select>
         </div>
       </div>
+      <div class="field"><label for="qFormTopic">Topic <span class="form-hint">(optional; use a short label such as fractions or cells)</span></label><input class="input" id="qFormTopic" maxlength="100" placeholder="e.g. Fractions"></div>
       <div class="field"><label for="qFormPrompt">Question</label><textarea class="input" id="qFormPrompt" required
           maxlength="500" rows="2"></textarea></div>
       <div class="field">
@@ -392,7 +393,7 @@ $tabs = [
         </div>
       </div>
       <div class="field"><label for="qFormExplanation">Explanation</label><textarea class="input" id="qFormExplanation"
-          maxlength="500" rows="2" placeholder="Why the answer is right, in a sentence or two"></textarea></div>
+          maxlength="500" rows="2" placeholder="Explain why it is right and include the key idea or method"></textarea></div>
       <label class="row" style="gap:8px; font-size:14px"><input type="checkbox" id="qFormActive" checked> Active (can be
         asked in games)</label>
       <div class="form-actions mt-8">
