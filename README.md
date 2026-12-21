@@ -1,5 +1,7 @@
 # MazeQuest
 
+[Play MazeQuest](https://mazequest.aaronshasankar.com.np/)
+
 An educational maze game. Walk through a maze, answer a quiz question at each gate to open it, and reach the exit. Correct answers earn coins and XP. Players level up, keep daily streaks, buy power-ups, and compete on leaderboards.
 
 ## Features
